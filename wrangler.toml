@@ -11,7 +11,7 @@ run_worker_first = ["/api/*"]   # hanya /api/* yang lewat Worker; sisanya aset s
 [[d1_databases]]
 binding = "DB"
 database_name = "spm-pakis-db"
-database_id = "ISI-DATABASE-ID"   # salin dari dashboard: Storage & databases > D1 > spm-pakis-db
+database_id = "d9a59aa0-2261-46d1-be1c-0b6319606f12"   # salin dari dashboard: Storage & databases > D1 > spm-pakis-db
 
 [vars]
 # Isi setelah membuat aplikasi Access (lihat DEPLOY.md). Kosong = API menolak semua permintaan.
