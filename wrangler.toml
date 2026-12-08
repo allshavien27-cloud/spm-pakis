@@ -1,4 +1,4 @@
-# Cloudflare Worker (API) + Static Assets (dist) + R2 (penyimpanan terenkripsi)
+# Cloudflare Worker (API) + Static Assets (dist) + D1 (penyimpanan terenkripsi, GRATIS)
 name = "spm-consolidator-pakis"
 main = "worker/index.mjs"
 compatibility_date = "2026-01-01"
@@ -8,11 +8,12 @@ directory = "./dist"
 binding = "ASSETS"
 run_worker_first = ["/api/*"]   # hanya /api/* yang lewat Worker; sisanya aset statis
 
-[[r2_buckets]]
-binding = "VAULT"
-bucket_name = "spm-pakis-vault"
+[[d1_databases]]
+binding = "DB"
+database_name = "spm-pakis-db"
+database_id = "ISI-DATABASE-ID"   # salin dari dashboard: Storage & databases > D1 > spm-pakis-db
 
 [vars]
-# Isi setelah membuat aplikasi Access (lihat DEPLOY.md bagian D). Kosong = API menolak semua permintaan.
+# Isi setelah membuat aplikasi Access (lihat DEPLOY.md). Kosong = API menolak semua permintaan.
 ACCESS_TEAM_DOMAIN = ""   # contoh: namatim.cloudflareaccess.com
 ACCESS_AUD = ""           # "Application Audience (AUD) Tag" dari aplikasi Access

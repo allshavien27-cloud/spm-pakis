@@ -8,8 +8,7 @@
     "check": "node scripts/check-dist.mjs",
     "preview": "wrangler dev",
     "deploy": "npm run build && npm run check && npm test && wrangler deploy",
-    "test": "node --test test/worker.test.mjs && node test/e2e.mjs",
-    "setup:r2": "wrangler r2 bucket create spm-pakis-vault --location apac"
+    "test": "node --test test/worker.test.mjs && node test/e2e.mjs"
   },
   "devDependencies": {
     "tailwindcss": "3.4.17",

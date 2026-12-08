@@ -1,96 +1,83 @@
-# Deploy lewat Dashboard Cloudflare (tanpa terminal)
+# Deploy GRATIS lewat Dashboard Cloudflare (tanpa terminal, tanpa kartu)
 
-Anda hanya butuh: akun **Cloudflare**, akun **GitHub**, dan browser.
-Total waktu sekitar 30 menit. Kerjakan berurutan.
+Yang dipakai, semuanya paket gratis: GitHub, Cloudflare Workers, **D1** (database gratis Cloudflare), Cloudflare Access.
+Aplikasi tidak memakai R2 (R2 bisa meminta kartu pembayaran).
 
-Nama yang dipakai di seluruh panduan (jangan diubah, harus sama persis):
+Nama yang harus persis sama:
 - Worker/proyek : `spm-consolidator-pakis`
-- Bucket R2     : `spm-pakis-vault`
+- Database D1   : `spm-pakis-db`
 
----
-## Langkah 1. Buat bucket R2 (tempat data terenkripsi)
-1. Dashboard Cloudflare > menu kiri **Storage & databases** > **R2 object storage**.
-2. Jika diminta, aktifkan R2 (Cloudflare mungkin meminta metode pembayaran; pemakaian kecil tetap di kuota gratis).
-3. **Create bucket**. Nama: `spm-pakis-vault`. Location: Asia-Pacific (APAC). Klik Create.
+## Langkah 1. Unggah ke GitHub
+1. Ekstrak zip. Tampilkan file tersembunyi (Windows: View > Hidden items; Mac: Cmd+Shift+titik).
+2. GitHub > New repository > nama `spm-pakis` > **Private** > tanpa README > Create.
+3. Klik **uploading an existing file**. Pilih semua ISI folder hasil ekstrak (Ctrl+A) dan seret ke kotak upload.
+   Jika repo sudah ada dari versi sebelumnya, cukup unggah ulang: file bernama sama akan diganti.
+4. **Commit changes**. Pastikan `wrangler.toml` ada di halaman utama repo.
 
-## Langkah 2. Unggah proyek ke GitHub
-1. Ekstrak zip ini di komputer. Anda akan melihat folder `dist`, `worker`, `test`, `scripts`, dan beberapa file.
-2. GitHub > **New repository**. Nama bebas (misal `spm-pakis`). Pilih **Private**. Create.
-3. Di halaman repo kosong, klik **uploading an existing file**.
-4. **Seret ISI folder hasil ekstrak** (semua folder dan file di dalamnya, bukan file zip-nya) ke halaman itu.
-   Pastikan `.gitignore` dan `.node-version` ikut (di Mac tekan Cmd+Shift+titik untuk menampilkan file tersembunyi).
-5. Tunggu semua terunggah, isi pesan commit bebas, klik **Commit changes**.
-6. Cek: di repo harus terlihat `dist/`, `worker/`, `wrangler.toml`, `package.json`.
+## Langkah 2. Buat database D1
+1. dash.cloudflare.com > **Storage & databases** > **D1 SQL database** > **Create database**.
+2. Nama: `spm-pakis-db`. Lokasi: Asia-Pacific jika ada. Create.
+3. Di halaman database, salin **Database ID** (deretan huruf-angka berstrip, seperti `1a2b3c4d-....`).
+   Tabel tidak perlu dibuat; aplikasi membuatnya sendiri.
 
-## Langkah 3. Hubungkan GitHub ke Cloudflare
-1. Dashboard > **Compute** > **Workers & Pages** > **Create application** > **Import a repository** (Connect to Git).
-2. Izinkan Cloudflare membaca GitHub, pilih repo tadi.
-3. Isian build:
-   - **Project/Worker name: `spm-consolidator-pakis`** (harus sama dengan `name` di `wrangler.toml`)
-   - **Build command: `npm run build`**
-   - **Deploy command: `npx wrangler deploy`**
-   - Root directory: kosongkan
-4. **Save and Deploy**. Tunggu hingga hijau (sukses). Catat alamat
-   `https://spm-consolidator-pakis.<subdomain-anda>.workers.dev`.
-   - Jika gagal dengan pesan bucket tidak ditemukan: Langkah 1 belum selesai atau namanya beda. Perbaiki, lalu **Retry build**.
+## Langkah 3. Tempel Database ID di GitHub
+1. Repo GitHub > `wrangler.toml` > ikon pensil.
+2. Ganti `ISI-DATABASE-ID` dengan ID tadi (tetap di dalam tanda kutip):
+   `database_id = "1a2b3c4d-...."`
+3. **Commit changes**.
 
-Setelah ini, setiap perubahan file di GitHub otomatis ter-deploy ulang.
+## Langkah 4. Hubungkan GitHub ke Cloudflare
+1. Workers & Pages > **Create application** > **Import a repository** (Get started).
+2. Pilih GitHub, izinkan, pilih repo `spm-pakis`.
+3. Isian: **Project name `spm-consolidator-pakis`**; Build command `npm run build`; Deploy command `npx wrangler deploy`; root kosong.
+4. **Save and Deploy**. Catat alamat `https://spm-consolidator-pakis.<subdomain>.workers.dev`.
+   Gagal menyebut database/D1: cek Langkah 2-3 (ID salah/belum ditempel), lalu Retry build.
 
-Buka alamat itu: halaman tampil, tetapi bar awan menulis "tidak tersedia". Itu normal sampai Langkah 4 dan 5 selesai
-(API sengaja menolak semua permintaan sebelum Access dipasang).
+## Langkah 5. Pasang Cloudflare Access (WAJIB)
+1. Workers & Pages > `spm-consolidator-pakis` > Settings > Domains & Routes.
+2. Baris `workers.dev`: **Enable Cloudflare Access**. Salin **AUD tag** dan alamat kunci (team domain = bagian `namatim.cloudflareaccess.com`).
+3. **Manage Cloudflare Access**: tambahkan email Anda dan email semua staf. Simpan.
+4. Baris **Preview URLs**: Enable Cloudflare Access juga.
 
-## Langkah 4. Pasang Cloudflare Access (WAJIB, data NIK dan kesehatan)
-1. Dashboard > **Compute** > **Workers & Pages** > `spm-consolidator-pakis` > **Settings** > **Domains & Routes**.
-   Di baris `workers.dev`, aktifkan **Cloudflare Access**. (Jika Anda punya domain sendiri di Cloudflare, tambahkan sebagai Custom domain, lalu buat aplikasi Access untuk domain itu lewat Zero Trust.)
-2. Dashboard > **Zero Trust**. Jika baru pertama, pilih nama tim (menjadi `namatim.cloudflareaccess.com`) dan paket gratis.
-3. **Access > Applications**: buka aplikasi untuk `spm-consolidator-pakis`.
-   - Policy **Allow**: Include > **Emails** > isi email semua staf yang boleh akses (atau **Emails ending in** `@domain-instansi`).
-   - Login method: **One-time PIN**.
-4. Di aplikasi itu salin **Application Audience (AUD) Tag**.
-5. Catat **Team domain** (`namatim.cloudflareaccess.com`) dari pengaturan Zero Trust.
-(Nama menu Cloudflare kadang berubah; jika berbeda, cari kata kunci yang sama.)
+## Langkah 6. Isi nama satpam di `wrangler.toml`
+GitHub > `wrangler.toml` > pensil. Isi:
 
-## Langkah 5. Beri tahu aplikasi tentang Access
-1. Di GitHub, buka file **`wrangler.toml`** > ikon pensil (Edit).
-2. Isi dua baris ini:
-   ```
-   ACCESS_TEAM_DOMAIN = "namatim.cloudflareaccess.com"
-   ACCESS_AUD = "tag-aud-yang-disalin"
-   ```
-3. **Commit changes**. Cloudflare otomatis deploy ulang (lihat Workers & Pages > Deployments).
-Jangan pernah menulis `ALLOW_INSECURE_DEV` di file mana pun.
+    ACCESS_TEAM_DOMAIN = "namatim.cloudflareaccess.com"
+    ACCESS_AUD = "tag-aud-yang-disalin"
 
-## Langkah 6. Verifikasi
-- [ ] Jendela incognito ke alamat aplikasi: diminta login email + kode PIN.
-- [ ] Setelah login, bar awan muncul. Klik **Muat Data Contoh**.
-- [ ] Klik **Aktifkan penyimpanan awan**, buat kata sandi (minimal 10 karakter), tunggu "Tersimpan di awan".
-- [ ] Buka dari perangkat lain (HP atau laptop lain), login, **Buka data awan**, masukkan kata sandi: data sama.
-- [ ] **Ekspor Excel** terunduh (4 sheet).
-- [ ] Hapus data contoh dengan **Hapus data awan**, lalu mulai pakai data nyata.
+Commit. Cloudflare otomatis deploy ulang. Jangan pernah menulis `ALLOW_INSECURE_DEV`.
 
-## Cara pakai harian
-- Perangkat baru: login > **Buka data awan** > kata sandi. Perubahan tersimpan otomatis (±3 detik).
-- Dua perangkat mengubah bersamaan: muncul pesan konflik; pilih *Pakai data awan* atau *Timpa awan*.
+## Langkah 7. Uji
+- [ ] Incognito: diminta login email + kode PIN.
+- [ ] Muat data contoh > **Aktifkan penyimpanan awan** > kata sandi (min. 10 karakter) > "Tersimpan di awan".
+- [ ] Perangkat lain: login > **Buka data awan** > kata sandi > data sama.
+- [ ] Ekspor Excel terunduh (4 sheet).
+- [ ] **Hapus data awan** untuk membersihkan data contoh.
+
+## Cara pakai
+- Perubahan tersimpan otomatis (±3 detik). Dua perangkat mengubah bersamaan: muncul pesan konflik, pilih data awan atau timpa.
 - **KATA SANDI HILANG = DATA AWAN TIDAK BISA DIPULIHKAN.** Simpan di pengelola kata sandi instansi.
-- Data tidak pernah disimpan di server dalam bentuk terbaca. Cloudflare hanya menyimpan data terenkripsi.
+- Data di D1 selalu berupa teks terenkripsi; Cloudflare tidak bisa membacanya.
+
+## Batas paket gratis (jauh di atas kebutuhan satu puskesmas)
+D1 gratis: 5 GB, 100.000 baris tulis/hari, 5 juta baris baca/hari. Worker gratis: 100.000 permintaan/hari.
+Jika suatu hari melewati batas, penyimpanan awan berhenti sampai besok (UTC) tanpa menghapus data; aplikasi tetap bisa dipakai lokal.
 
 ## Masalah umum
 | Gejala | Solusi |
 |---|---|
-| Build gagal: bucket tidak ditemukan | Buat bucket `spm-pakis-vault` (Langkah 1), lalu Retry build |
-| Build gagal: nama Worker tidak cocok | Nama proyek harus `spm-consolidator-pakis` persis |
-| Bar awan "tidak tersedia" | Langkah 4/5 belum selesai, atau AUD/team domain salah ketik |
-| Kata sandi salah / data rusak | Pakai kata sandi yang sama seperti saat pertama menyimpan |
-| `index.html` diklik dua kali di komputer | Fitur awan tidak jalan di mode file; buka lewat alamat Cloudflare |
+| Build gagal soal database / `ISI-DATABASE-ID` | Tempel Database ID asli di `wrangler.toml` (Langkah 3), Retry build |
+| Build gagal soal nama | Nama proyek harus `spm-consolidator-pakis` |
+| Bar awan "tidak tersedia" | Langkah 5-6 belum selesai atau AUD/team domain salah |
+| "Kata sandi salah atau data awan rusak" | Pakai kata sandi yang sama seperti saat pertama menyimpan |
+| `index.html` diklik dua kali | Fitur awan tidak jalan; buka lewat alamat Cloudflare |
 
 ## Catatan kepatuhan
-Data kesehatan termasuk data pribadi spesifik (UU PDP). R2 tidak punya region di Indonesia (terdekat: APAC).
-Konsultasikan kebijakan lokasi penyimpanan dengan Dinkes/unit TI. Jangan unggah file Excel/CSV pasien ke GitHub.
+Data kesehatan = data pribadi spesifik (UU PDP). Cloudflare tidak punya lokasi D1 di Indonesia (terdekat APAC).
+Konsultasikan dengan Dinkes/unit TI. Jangan unggah Excel/CSV pasien ke GitHub.
 
----
 ## Lampiran: jalur terminal (opsional)
-    npm ci && npm run build && npm run check && npm test
+    npm ci && npm run build && npm run check && npm test   (uji butuh Node 22+)
     npx wrangler login
-    npx wrangler r2 bucket create spm-pakis-vault --location apac
+    npx wrangler d1 create spm-pakis-db      # tempel database_id ke wrangler.toml
     npx wrangler deploy
-Deploy otomatis via GitHub Actions: lihat `extras/github-actions-deploy.yml.example` (pindahkan ke `.github/workflows/deploy.yml` bila ingin memakainya; jangan aktifkan bersamaan dengan Langkah 3).
