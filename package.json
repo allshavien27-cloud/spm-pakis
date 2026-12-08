@@ -1,0 +1,22 @@
+{
+  "name": "spm-consolidator-pakis",
+  "version": "1.0.0",
+  "private": true,
+  "description": "SPM Consolidator Engine, UPT Puskesmas Pakis (statis, 100% client-side)",
+  "scripts": {
+    "build": "tailwindcss -c tailwind.config.js -i input.css -o dist/assets/app.css --minify",
+    "check": "node scripts/check-dist.mjs",
+    "preview": "wrangler dev",
+    "deploy": "npm run build && npm run check && npm test && wrangler deploy",
+    "test": "node --test test/worker.test.mjs && node test/e2e.mjs",
+    "setup:r2": "wrangler r2 bucket create spm-pakis-vault --location apac"
+  },
+  "devDependencies": {
+    "tailwindcss": "3.4.17",
+    "wrangler": "^4.0.0",
+    "jsdom": "^26.0.0"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

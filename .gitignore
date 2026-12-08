@@ -1,0 +1,10 @@
+node_modules/
+.wrangler/
+.dev.vars
+.env
+# JANGAN PERNAH commit data pasien
+*.xlsx
+*.xls
+*.csv
+*.zip
+.DS_Store
